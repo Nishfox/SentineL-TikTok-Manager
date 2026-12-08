@@ -19,7 +19,14 @@ const state = {
   pageItems: [],
   offset: 0,
   limit: 50,
+  workerRequests: [],
 };
+
+const WORKER_URL_KEY = "sentinel_worker_url";
+const WORKER_SCOPE_KEY = "sentinel_worker_scope";
+const WORKER_REQS_KEY = "sentinel_worker_requests";
+const OAUTH_SESSION_KEY = "sentinel_oauth_session";
+const OAUTH_META_KEY = "sentinel_oauth_meta";
 
 const $ = (id) => document.getElementById(id);
 
@@ -338,10 +345,252 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("btnClearStorage").addEventListener("click", async () => {
     await clearAllBrowserData();
+    sessionStorage.removeItem(OAUTH_SESSION_KEY);
+    sessionStorage.removeItem(OAUTH_META_KEY);
+    localStorage.removeItem(WORKER_REQS_KEY);
     state.selectedUsers.clear();
+    state.workerRequests = [];
+    renderWorkerUi();
     await reloadFromDb();
     showToast("Tutti i dati salvati in questo browser sono stati eliminati.");
   });
 
+  initWorkerConnect();
   reloadFromDb().catch((err) => showToast(err.message, true));
 });
+
+function getWorkerBaseUrl() {
+  const raw = ($("workerUrlInput").value || localStorage.getItem(WORKER_URL_KEY) || "").trim().replace(/\/+$/, "");
+  if (!raw || !raw.startsWith("https://")) {
+    throw new Error("Inserisci un URL HTTPS valido del tuo Cloudflare Worker.");
+  }
+  localStorage.setItem(WORKER_URL_KEY, raw);
+  return raw;
+}
+
+function getOAuthSession() {
+  return sessionStorage.getItem(OAUTH_SESSION_KEY) || "";
+}
+
+function getOAuthMeta() {
+  try {
+    return JSON.parse(sessionStorage.getItem(OAUTH_META_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+function saveWorkerRequests() {
+  localStorage.setItem(WORKER_REQS_KEY, JSON.stringify(state.workerRequests.slice(0, 20)));
+}
+
+function renderWorkerUi() {
+  const session = getOAuthSession();
+  const meta = getOAuthMeta();
+  const box = $("workerSessionBox");
+  const hasSession = Boolean(session);
+
+  $("btnWorkerRefresh").disabled = !hasSession || !meta?.has_refresh_token;
+  $("btnWorkerLogout").disabled = !hasSession;
+  $("btnWorkerRequestData").disabled = !hasSession;
+
+  if (hasSession && meta) {
+    box.innerHTML = `
+      <strong>Connesso via Cloudflare Worker</strong><br>
+      Open ID: <code>${escapeHtml(meta.open_id || "n/d")}</code><br>
+      Scope: <code>${escapeHtml(meta.scope || "n/d")}</code><br>
+      Scadenza: <code>${escapeHtml(meta.expires_at || "n/d")}</code>
+    `;
+  } else {
+    box.textContent = 'Non connesso. Configura e verifica l\'URL del tuo Cloudflare Worker, poi premi "Connetti con TikTok".';
+  }
+
+  const tbody = $("workerRequestsTbody");
+  if (!state.workerRequests.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty-cell">Nessuna richiesta avviata via Worker.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.workerRequests
+    .map(
+      (r) => `
+      <tr>
+        <td><code>${escapeHtml(r.request_id)}</code></td>
+        <td><span class="badge badge-queued">${escapeHtml(r.status || "pending")}</span></td>
+        <td class="muted">${escapeHtml(r.updated_at || "")}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" data-w-check="${escapeHtml(r.request_id)}">Controlla</button>
+          <button class="btn btn-primary btn-sm" data-w-download="${escapeHtml(r.request_id)}">Scarica &amp; Analizza</button>
+        </td>
+      </tr>
+    `
+    )
+    .join("");
+}
+
+async function workerApiJson(path, bodyObj) {
+  const base = getWorkerBaseUrl();
+  const token = getOAuthSession();
+  if (!token) throw new Error("Effettua prima il login TikTok.");
+  const resp = await fetch(`${base}${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(bodyObj || {}),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || `Errore Worker (${resp.status})`);
+  return data;
+}
+
+function consumeOAuthFragment() {
+  const hash = window.location.hash || "";
+  if (!hash.includes("oauth_")) return;
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const err = params.get("oauth_error");
+  const session = params.get("oauth_session");
+  const metaRaw = params.get("oauth_meta");
+  history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+
+  if (err) {
+    showToast(`OAuth TikTok: ${err}`, true);
+    return;
+  }
+  if (session) {
+    sessionStorage.setItem(OAUTH_SESSION_KEY, session);
+    if (metaRaw) sessionStorage.setItem(OAUTH_META_KEY, metaRaw);
+    document.querySelector('[data-tab="connect"]')?.click();
+    showToast("Accesso TikTok completato in sicurezza!");
+  }
+}
+
+function initWorkerConnect() {
+  $("workerUrlInput").value = localStorage.getItem(WORKER_URL_KEY) || "";
+  const savedScope = localStorage.getItem(WORKER_SCOPE_KEY);
+  if (savedScope) $("workerScopeSelect").value = savedScope;
+  try {
+    state.workerRequests = JSON.parse(localStorage.getItem(WORKER_REQS_KEY) || "[]");
+  } catch {
+    state.workerRequests = [];
+  }
+
+  consumeOAuthFragment();
+  renderWorkerUi();
+
+  $("btnCheckWorker").addEventListener("click", async () => {
+    try {
+      const base = getWorkerBaseUrl();
+      const resp = await fetch(`${base}/health`);
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || "Worker non raggiungibile.");
+      showToast(data.configured ? "Worker online e configurato!" : "Worker online, ma mancano i Secrets TikTok su Cloudflare.", !data.configured);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $("btnWorkerLogin").addEventListener("click", () => {
+    try {
+      const base = getWorkerBaseUrl();
+      const scope = $("workerScopeSelect").value;
+      localStorage.setItem(WORKER_SCOPE_KEY, scope);
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      window.location.href = `${base}/oauth/start?scope=${encodeURIComponent(scope)}&redirect_to=${encodeURIComponent(redirectTo)}`;
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $("btnWorkerRefresh").addEventListener("click", async () => {
+    try {
+      const res = await workerApiJson("/api/oauth/refresh", {});
+      sessionStorage.setItem(OAUTH_SESSION_KEY, res.oauth_session);
+      sessionStorage.setItem(OAUTH_META_KEY, JSON.stringify(res.meta));
+      renderWorkerUi();
+      showToast("Sessione TikTok rinnovata.");
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $("btnWorkerLogout").addEventListener("click", () => {
+    sessionStorage.removeItem(OAUTH_SESSION_KEY);
+    sessionStorage.removeItem(OAUTH_META_KEY);
+    renderWorkerUi();
+    showToast("Disconnesso da TikTok.");
+  });
+
+  $("btnWorkerRequestData").addEventListener("click", async () => {
+    try {
+      const res = await workerApiJson("/api/portability/add", {
+        data_format: "json",
+        category_selection_list: ["profile", "activity"],
+      });
+      const reqId = String(res.data?.request_id || "");
+      if (!reqId) throw new Error("TikTok non ha restituito un request_id.");
+      state.workerRequests.unshift({ request_id: reqId, status: "pending", updated_at: new Date().toISOString() });
+      saveWorkerRequests();
+      renderWorkerUi();
+      showToast(`Richiesta creata: ${reqId}`);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  $("workerRequestsTbody").addEventListener("click", async (e) => {
+    const checkBtn = e.target.closest("button[data-w-check]");
+    if (checkBtn) {
+      try {
+        const reqId = checkBtn.dataset.wCheck;
+        const res = await workerApiJson("/api/portability/check", { request_id: Number(reqId) || reqId });
+        const item = state.workerRequests.find((r) => r.request_id === reqId);
+        if (item) {
+          item.status = res.data?.status || "unknown";
+          item.updated_at = new Date().toISOString();
+          saveWorkerRequests();
+          renderWorkerUi();
+        }
+        showToast(`Stato ${reqId}: ${res.data?.status || "aggiornato"}`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+      return;
+    }
+
+    const dlBtn = e.target.closest("button[data-w-download]");
+    if (dlBtn) {
+      try {
+        const reqId = dlBtn.dataset.wDownload;
+        const base = getWorkerBaseUrl();
+        const token = getOAuthSession();
+        const resp = await fetch(`${base}/api/portability/download`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ request_id: Number(reqId) || reqId }),
+        });
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.error || `Download fallito (${resp.status})`);
+        }
+        const zipBuf = await resp.arrayBuffer();
+        const parsed = await parseTikTokBrowserFile(`tiktok_portability_${reqId}.zip`, zipBuf);
+        const saved = await saveSnapshot({ label: `Official Connect #${reqId}`, ...parsed });
+        state.selectedSnapshotId = saved.id;
+        state.offset = 0;
+        const item = state.workerRequests.find((r) => r.request_id === reqId);
+        if (item) {
+          item.status = "downloaded";
+          item.updated_at = new Date().toISOString();
+          saveWorkerRequests();
+        }
+        renderWorkerUi();
+        await reloadFromDb();
+        document.querySelector('[data-tab="accounts"]')?.click();
+        showToast(`Archivio scaricato e analizzato in locale: ${saved.non_followers_count} non ti seguono!`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+  });
+}

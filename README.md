@@ -111,10 +111,17 @@ sentinel_tiktok/
   tiktok_api.py             # OAuth 2.0 (PKCE) & Data Portability API client
   server.py                 # Local HTTP server & JSON/CSV endpoints
   static/                   # Dark-theme web UI (HTML, CSS, JS, logo)
-docs/                       # GitHub Pages landing page & legal docs
+docs/                       # GitHub Pages landing page, client-side Web App & legal docs
+cloudflare-worker/          # Stateless Cloudflare Worker OAuth 2.0 + Portability bridge
 assets/                     # 1024x1024 app icons (PNG & JPG)
-tests/test_sentinel.py      # Unit & end-to-end HTTP test suite
+tests/test_sentinel.py      # Python unit & end-to-end HTTP test suite
+tests/test_web_js.mjs       # Client-side browser ZIP/JSON parser tests
+tests/test_worker_js.mjs    # Cloudflare Worker OAuth & Portability tests
 ```
+
+### Public Web App + Cloudflare Worker (Zero-Data Mode)
+- **Web App (`docs/app.html`):** Runs 100% client-side on GitHub Pages / Cloudflare Pages using native `DecompressionStream` and `IndexedDB`. Zero user data leaves the browser.
+- **Stateless OAuth Bridge (`cloudflare-worker/worker.js`):** Keeps `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` in Cloudflare Secrets, seals user OAuth sessions with **AES-256-GCM** into browser `sessionStorage`, and streams Data Portability `.zip` archives straight to RAM without any server database. See [cloudflare-worker/README_CLOUDFLARE.md](cloudflare-worker/README_CLOUDFLARE.md).
 
 ---
 
@@ -124,6 +131,8 @@ Run the full unit and end-to-end local HTTP test suite:
 
 ```bash
 python -m unittest discover -s tests -v
+node tests/test_web_js.mjs
+node tests/test_worker_js.mjs
 ```
 
 ---

@@ -67,7 +67,8 @@
     <nav class="tabs">
       <button class="tab-btn active" data-tab="accounts">1. Chi non ti segue &amp; Rimozione</button>
       <button class="tab-btn" data-tab="history">2. Storico &amp; Unfollower recenti</button>
-      <button class="tab-btn" data-tab="guide">3. Come scaricare i dati da TikTok</button>
+      <button class="tab-btn" data-tab="connect">3. Official Connect (Cloudflare Worker)</button>
+      <button class="tab-btn" data-tab="guide">4. Come scaricare i dati da TikTok</button>
     </nav>
 
     <div id="toastBox" class="toast hidden"></div>
@@ -182,7 +183,72 @@
       </div>
     </section>
 
-    <!-- TAB 3: GUIDE -->
+    <!-- TAB 3: OFFICIAL CONNECT WORKER -->
+    <section id="tab-connect" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Bridge Stateless Cloudflare Worker (OAuth 2.0)</h2>
+          <p class="muted">
+            Per abilitare il login ufficiale TikTok direttamente dal sito senza esporre il <code>Client Secret</code>,
+            collega il tuo Worker pubblico (<code>cloudflare-worker/worker.js</code>). Zero database su Cloudflare: i token restano cifrati AES-GCM solo in questa scheda browser.
+          </p>
+          <div class="form-stack">
+            <label>
+              <span>URL del Cloudflare Worker (HTTPS)</span>
+              <input id="workerUrlInput" class="input" type="url" placeholder="https://sentinel-tiktok-oauth-worker.tuo-account.workers.dev">
+            </label>
+            <label>
+              <span>Scope TikTok</span>
+              <select id="workerScopeSelect" class="input">
+                <option value="portability.postsandprofile.ongoing">portability.postsandprofile.ongoing (Production)</option>
+                <option value="portability.postsandprofile.single">portability.postsandprofile.single (Production)</option>
+                <option value="user.info.basic">user.info.basic (Test Login Kit / Sandbox)</option>
+              </select>
+            </label>
+            <div class="inline-row">
+              <button id="btnCheckWorker" class="btn btn-secondary" type="button">Verifica Worker</button>
+              <button id="btnWorkerLogin" class="btn btn-primary" type="button">Connetti con TikTok</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Sessione TikTok &amp; Data Portability API</h2>
+          <div id="workerSessionBox" class="status-box">
+            Non connesso. Configura e verifica l'URL del tuo Cloudflare Worker, poi premi "Connetti con TikTok".
+          </div>
+          <div class="inline-row">
+            <button id="btnWorkerRefresh" class="btn btn-secondary" type="button" disabled>Rinnova Sessione</button>
+            <button id="btnWorkerLogout" class="btn btn-ghost" type="button" disabled>Disconnetti</button>
+          </div>
+          <div class="divider"></div>
+          <div class="inline-row">
+            <button id="btnWorkerRequestData" class="btn btn-primary" type="button" disabled>Richiedi Archivio (Data Portability)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <h2>Richieste Data Portability API (in questa sessione)</h2>
+        <div class="table-wrap compact">
+          <table>
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Stato</th>
+                <th>Aggiornato</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="workerRequestsTbody">
+              <tr><td colspan="4" class="empty-cell">Nessuna richiesta avviata via Worker.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GUIDE -->
     <section id="tab-guide" class="tab-panel">
       <div class="card">
         <h2>Come scaricare i tuoi dati reali da TikTok in 3 passaggi</h2>
