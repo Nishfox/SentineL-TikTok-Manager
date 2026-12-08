@@ -23,6 +23,7 @@ const state = {
 };
 
 const WORKER_URL_KEY = "sentinel_worker_url";
+const LIVE_WORKER_URL = "https://sentinel-tiktok-oauth-worker.ghost-messenger.workers.dev";
 const WORKER_SCOPE_KEY = "sentinel_worker_scope";
 const WORKER_REQS_KEY = "sentinel_worker_requests";
 const OAUTH_SESSION_KEY = "sentinel_oauth_session";
@@ -360,7 +361,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function getWorkerBaseUrl() {
-  const raw = ($("workerUrlInput").value || localStorage.getItem(WORKER_URL_KEY) || "").trim().replace(/\/+$/, "");
+  const raw = ($("workerUrlInput").value || localStorage.getItem(WORKER_URL_KEY) || LIVE_WORKER_URL).trim().replace(/\/+$/, "");
   if (!raw || !raw.startsWith("https://")) {
     throw new Error("Inserisci un URL HTTPS valido del tuo Cloudflare Worker.");
   }
@@ -466,7 +467,7 @@ function consumeOAuthFragment() {
 }
 
 function initWorkerConnect() {
-  $("workerUrlInput").value = localStorage.getItem(WORKER_URL_KEY) || "";
+  $("workerUrlInput").value = localStorage.getItem(WORKER_URL_KEY) || LIVE_WORKER_URL;
   const savedScope = localStorage.getItem(WORKER_SCOPE_KEY);
   if (savedScope) $("workerScopeSelect").value = savedScope;
   try {

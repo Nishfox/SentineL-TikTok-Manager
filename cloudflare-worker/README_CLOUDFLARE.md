@@ -25,7 +25,8 @@ Worker **stateless** (zero database, zero log di token/dati) che fa da ponte sic
    ```bash
    npx wrangler deploy
    ```
-4. Copia l'URL HTTPS generato da Cloudflare (es. `https://sentinel-tiktok-oauth-worker.<tuo-account>.workers.dev`):
+4. Worker pubblicato su:
+   `https://sentinel-tiktok-oauth-worker.ghost-messenger.workers.dev`
    - Su **TikTok For Developers → Login Kit → Web → Redirect URI**, aggiungi:
-     `https://sentinel-tiktok-oauth-worker.<tuo-account>.workers.dev/oauth/callback`
-   - Nella Web App (`https://nishfox.github.io/SentineL-TikTok-Manager/app.html`), scheda **Official Connect (Cloudflare Worker)**, incolla l'URL base del Worker!
+     `https://sentinel-tiktok-oauth-worker.ghost-messenger.workers.dev/oauth/callback`
+   - Nella Web App (`https://nishfox.github.io/SentineL-TikTok-Manager/app.html`), scheda **Official Connect (Cloudflare Worker)**, l'URL è già precompilato.
