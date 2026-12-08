@@ -189,8 +189,13 @@
         <div class="card">
           <h2>Bridge Stateless Cloudflare Worker (OAuth 2.0)</h2>
           <p class="muted">
-            Per abilitare il login ufficiale TikTok direttamente dal sito senza esporre il <code>Client Secret</code>,
-            collega il tuo Worker pubblico (<code>cloudflare-worker/worker.js</code>). Zero database su Cloudflare: i token restano cifrati AES-GCM solo in questa scheda browser.
+            Ogni utente accede con il proprio account TikTok: la pagina non riceve né salva password, cookie o credenziali TikTok.
+            L'autorizzazione avviene tramite TikTok Login Kit e puo essere revocata dalle impostazioni dell'account.
+            Le sole credenziali dell'app (<code>Client Key</code> e <code>Client Secret</code>) sono gestite dall'operatore nel Worker Cloudflare.
+          </p>
+          <p class="muted">
+            Non hai ancora un'app TikTok Developer? L'operatore del sito deve registrarla su
+            <a href="https://developers.tiktok.com/" target="_blank" rel="noopener">TikTok for Developers</a>, aggiungere Login Kit e la Data Portability API, approvare i permessi richiesti e configurare il Redirect URI HTTPS del Worker.
           </p>
           <div class="form-stack">
             <label>

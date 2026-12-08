@@ -86,6 +86,11 @@ The server starts on `http://127.0.0.1:8942/` (and automatically selects the nex
 
 ---
 
+## Operator vs. End-User Setup (TikTok for Developers)
+
+- **End users:** Open the public app and select **Connetti con TikTok**. They authenticate with their own TikTok account; no Developer registration or app secret is needed from them.
+- **Site/Worker operator:** Register the service app once on TikTok for Developers, enable the required Login Kit/Data Portability products, complete app review, and configure the Worker callback URL.
+
 ## Configuration (TikTok for Developers)
 
 1. Open the [TikTok for Developers](https://developers.tiktok.com/) portal and create/select your app (**Other**).
@@ -119,9 +124,10 @@ tests/test_web_js.mjs       # Client-side browser ZIP/JSON parser tests
 tests/test_worker_js.mjs    # Cloudflare Worker OAuth & Portability tests
 ```
 
-### Public Web App + Cloudflare Worker (Zero-Data Mode)
+### Public Web App + Cloudflare Worker (Multi-User Zero-Data Mode)
 - **Web App (`docs/app.html`):** Runs 100% client-side on GitHub Pages / Cloudflare Pages using native `DecompressionStream` and `IndexedDB`. Zero user data leaves the browser.
 - **Stateless OAuth Bridge (`cloudflare-worker/worker.js`):** Keeps `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` in Cloudflare Secrets, seals user OAuth sessions with **AES-256-GCM** into browser `sessionStorage`, and streams Data Portability `.zip` archives straight to RAM without any server database. See [cloudflare-worker/README_CLOUDFLARE.md](cloudflare-worker/README_CLOUDFLARE.md).
+- **Multi-user access:** Each visitor signs in with their own TikTok account and grants their own OAuth consent. Visitors do not register a TikTok Developer app and never enter TikTok passwords or cookies in SentineL. The deployment operator registers the app once in [TikTok for Developers](https://developers.tiktok.com/) and stores only the app credentials in Cloudflare Secrets.
 
 ---
 

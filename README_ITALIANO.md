@@ -16,6 +16,17 @@ Dashboard web locale (`localhost` + `SQLite`) predisposta per l'integrazione uff
 - Nella scheda **Chi non ti segue & Rimozione** trovi il confronto **Seguiti vs Follower**, filtri, ricerca per `@username`, Whitelist, stato `Rimosso`, apertura controllata nel browser (max 5 profili per lotto) ed export CSV.
 - Nella scheda **Storico & Unfollower recenti** trovi il confronto automatico tra snapshot successivi salvati in SQLite.
 
+## Uso pubblico, accesso individuale e TikTok Developer
+
+SentineL puo essere utilizzato da persone diverse. L'utente finale:
+- apre il sito pubblico o usa il proprio deployment;
+- preme **Connetti con TikTok**;
+- accede con il proprio account TikTok, mai con credenziali inserite in SentineL;
+- approva solo gli scope richiesti;
+- puo revocare i permessi dalle impostazioni TikTok.
+
+Il proprietario del sito, invece, registra e mantiene l'app TikTok per conto del servizio. Questa separazione usa un solo `Client Key`/`Client Secret` dell'app nel Worker, mentre i dati OAuth vengono restituiti al browser del singolo utente e sigillati in sessione.
+
 ## Come attivare Official Connect su TikTok for Developers
 
 1. Apri `https://developers.tiktok.com/` (puoi usare `APRI_PORTALE_TIKTOK.cmd`).

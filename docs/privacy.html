@@ -18,12 +18,14 @@
   <p><a href="./">&larr; Back to SentineL TikTok Manager</a></p>
   <div class="card">
     <h1>Privacy Policy — SentineL TikTok Manager</h1>
-    <p>SentineL TikTok Manager operates locally on the user's computer and stores all analytics data inside a local SQLite database.</p>
+    <p>SentineL TikTok Manager is available as a public browser app and as a local application. On the public web app, data is processed in the browser and OAuth archives are streamed through the stateless Cloudflare Worker.</p>
     <h2>1. Data Collected</h2>
     <p>With explicit OAuth 2.0 consent, the application retrieves only the user's authorized TikTok profile and Data Portability archive data (such as follower and following lists).</p>
-    <h2>2. Local Storage &amp; No Third-Party Sharing</h2>
-    <p>All tokens, archives, and snapshot comparisons remain strictly on the user's local machine. No personal data is transmitted to external servers controlled by the author, sold, or shared with third parties.</p>
-    <h2>3. Data Retention &amp; Deletion</h2>
+    <h2>2. Browser and Worker Storage</h2>
+    <p>Each visitor authenticates with their own TikTok account. The Worker never stores a database of users or archives. The sealed OAuth session is held in the visitor's browser sessionStorage; local snapshots use browser IndexedDB or the local SQLite database of the desktop app. Exported ZIP archives are processed in browser or local-memory storage and are not retained by the Worker.</p>
+    <h2>3. Multi-User Authentication</h2>
+    <p>TikTok credentials belong to each individual visitor. SentineL does not collect passwords or TikTok cookies. The operator of the Cloudflare Worker stores only the application's TikTok Client Key and Client Secret in Cloudflare Secrets. These app credentials do not identify or grant access to an individual user's TikTok account.</p>
+    <h2>4. Data Retention &amp; Deletion</h2>
     <p>The user can disconnect their TikTok OAuth session at any time from the dashboard, revoke app permissions in TikTok settings, and delete the local SQLite database file directly from their computer.</p>
   </div>
 </body>

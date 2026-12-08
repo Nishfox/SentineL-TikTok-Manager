@@ -6,6 +6,21 @@ Worker **stateless** (zero database, zero log di token/dati) che fa da ponte sic
 - `TIKTOK_CLIENT_KEY` e `TIKTOK_CLIENT_SECRET` vivono **solo** nei Cloudflare Secrets (mai nel codice su GitHub).
 - I token OAuth dell'utente vengono cifrati con **AES-256-GCM** dal Worker e conservati solo nella `sessionStorage` della scheda browser dell'utente (mai salvati su Cloudflare).
 - Gli archivi `.zip` di Data Portability vengono inviati in streaming al browser dell'utente, dove vengono analizzati in RAM.
+- Ogni visitatore usa il proprio account TikTok. Le credenziali dell'app appartengono al deployer e vengono conservate nei Secrets; password e cookie TikTok degli utenti non vengono raccolti o memorizzati dal Worker.
+
+## Registrazione dell'app su TikTok for Developers
+
+L'operatore del Worker deve registrare l'app una sola volta:
+
+1. Accedi a `https://developers.tiktok.com/` con l'account progettato per gestire l'app.
+2. Crea un'app, indicandone il tipo, il dominio pubblico e la politica di privacy.
+3. Abilita Login Kit e, se previsto dal caso d'uso, la Data Portability API.
+4. Configura come Redirect URI:
+   `https://sentinel-tiktok-oauth-worker.ghost-messenger.workers.dev/oauth/callback`
+5. Richiedi gli scope necessari e supera l'App Review quando richiesto da TikTok.
+6. Inserisci nel Worker solo `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` e `SESSION_SIGNING_SECRET`.
+
+Gli utenti finali non devono registrare un'app TikTok Developer: premono **Connetti con TikTok**, accedono con il proprio account e autorizzano l'app operatoria.
 
 ## Deploy in 3 minuti
 

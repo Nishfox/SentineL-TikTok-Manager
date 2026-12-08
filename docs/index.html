@@ -113,9 +113,9 @@
         <span class="pill">Official Connect • Python + Local SQLite</span>
         <h1>Track Your TikTok <span class="grad">Followers &amp; Following</span> Privately</h1>
         <p class="lead">
-          SentineL TikTok Manager is an open-source, local-first desktop dashboard designed for
+          SentineL TikTok Manager is an open-source, local-first browser and desktop dashboard for
           <strong>TikTok Login Kit (OAuth 2.0 + PKCE)</strong> and the <strong>TikTok Data Portability API (EEA)</strong>.
-          Compare your connections, spot unfollowers over time, and manage whitelists locally — without sharing credentials.
+          Each visitor connects with their own TikTok account and can revoke consent at any time. The app credentials belong only to the site operator.
         </p>
         <div class="cta-row">
           <a class="btn btn-primary" href="./app.html">
@@ -161,7 +161,7 @@
     <div class="steps">
       <ol>
         <li><strong>Use Directly in Browser:</strong> Open the <a href="./app.html">100% Private Web App</a> and drop your TikTok <code>.zip</code> / <code>.json</code> export — everything runs in browser RAM &amp; IndexedDB with zero uploads.</li>
-        <li><strong>Or Connect via Official OAuth Bridge:</strong> Link the stateless <a href="https://github.com/Nishfox/SentineL-TikTok-Manager/tree/main/cloudflare-worker" target="_blank" rel="noopener">Cloudflare Worker</a> (AES-256-GCM sealed sessions, zero database) or run locally with <code>python app.py</code>.</li>
+        <li><strong>Or Connect via Official OAuth Bridge:</strong> Link the stateless <a href="https://github.com/Nishfox/SentineL-TikTok-Manager/tree/main/cloudflare-worker" target="_blank" rel="noopener">Cloudflare Worker</a> (AES-256-GCM sealed sessions, zero database), or run locally with <code>python app.py</code>. Every end user signs in with their own TikTok account; only the operator registers and configures the TikTok Developer app.</li>
         <li><strong>Analyze Snapshots:</strong> Review non-followers, protect VIPs in your Whitelist, and track unfollowers over time.</li>
       </ol>
     </div>
