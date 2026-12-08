@@ -194,6 +194,9 @@
             Le sole credenziali dell'app (<code>Client Key</code> e <code>Client Secret</code>) sono gestite dall'operatore nel Worker Cloudflare.
           </p>
           <p class="muted">
+            <strong>Modalità Sandbox:</strong> aggiungi il tuo account TikTok tra gli account di test della Developer App, accedi solo con quell'account e mantieni lo scope <code>user.info.basic</code>. Gli scope Data Portability restano disponibili solo dopo Sandbox/Review approvati da TikTok.
+          </p>
+          <p class="muted">
             Non hai ancora un'app TikTok Developer? L'operatore del sito deve registrarla su
             <a href="https://developers.tiktok.com/" target="_blank" rel="noopener">TikTok for Developers</a>, aggiungere Login Kit e la Data Portability API, approvare i permessi richiesti e configurare il Redirect URI HTTPS del Worker.
           </p>
@@ -205,9 +208,9 @@
             <label>
               <span>Scope TikTok</span>
               <select id="workerScopeSelect" class="input">
+                <option value="user.info.basic">user.info.basic (Sandbox / Test Login Kit)</option>
                 <option value="portability.postsandprofile.ongoing">portability.postsandprofile.ongoing (Production)</option>
                 <option value="portability.postsandprofile.single">portability.postsandprofile.single (Production)</option>
-                <option value="user.info.basic">user.info.basic (Test Login Kit / Sandbox)</option>
               </select>
             </label>
             <div class="inline-row">

@@ -8,6 +8,16 @@ Worker **stateless** (zero database, zero log di token/dati) che fa da ponte sic
 - Gli archivi `.zip` di Data Portability vengono inviati in streaming al browser dell'utente, dove vengono analizzati in RAM.
 - Ogni visitatore usa il proprio account TikTok. Le credenziali dell'app appartengono al deployer e vengono conservate nei Secrets; password e cookie TikTok degli utenti non vengono raccolti o memorizzati dal Worker.
 
+## Modalità Sandbox e account tester
+
+Prima del test pubblico:
+
+1. Nell'app TikTok for Developers seleziona la modalità Sandbox disponibile per Login Kit.
+2. Aggiungi l'account TikTok che effettuerà il login nell'elenco degli account tester/Sandbox autorizzati.
+3. Usa lo scope `user.info.basic` nella scheda **Official Connect** per il test iniziale.
+4. `portability.postsandprofile.ongoing` e `.single` richiedono i permessi Data Portability approvati e non funzionano con ogni app Sandbox.
+5. Se TikTok restituisce `non_sandbox_target`, verifica che l'utente sia presente nella lista Sandbox dell'app e che la Developer App abbia Login Kit attivo per il Redirect URI corretto.
+
 ## Registrazione dell'app su TikTok for Developers
 
 L'operatore del Worker deve registrare l'app una sola volta:
