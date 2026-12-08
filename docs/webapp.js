@@ -385,22 +385,33 @@ function saveWorkerRequests() {
   localStorage.setItem(WORKER_REQS_KEY, JSON.stringify(state.workerRequests.slice(0, 20)));
 }
 
+function hasDataPortabilityScope(meta) {
+  const scope = String(meta?.scope || "");
+  return scope.split(/[ ,]+/).some((value) =>
+    value.startsWith("portability.postsandprofile.") || value.startsWith("portability.all.")
+  );
+}
+
 function renderWorkerUi() {
   const session = getOAuthSession();
   const meta = getOAuthMeta();
   const box = $("workerSessionBox");
   const hasSession = Boolean(session);
+  const hasPortabilityScope = hasSession && hasDataPortabilityScope(meta);
 
   $("btnWorkerRefresh").disabled = !hasSession || !meta?.has_refresh_token;
   $("btnWorkerLogout").disabled = !hasSession;
-  $("btnWorkerRequestData").disabled = !hasSession;
+  $("btnWorkerRequestData").disabled = !hasPortabilityScope;
 
   if (hasSession && meta) {
     box.innerHTML = `
       <strong>Connesso via Cloudflare Worker</strong><br>
       Open ID: <code>${escapeHtml(meta.open_id || "n/d")}</code><br>
       Scope: <code>${escapeHtml(meta.scope || "n/d")}</code><br>
-      Scadenza: <code>${escapeHtml(meta.expires_at || "n/d")}</code>
+      Scadenza: <code>${escapeHtml(meta.expires_at || "n/d")}</code><br>
+      ${hasPortabilityScope
+        ? "<span>Data Portability disponibile per questa sessione.</span>"
+        : "<span>Sessione Sandbox/Login Kit: la Data Portability richiede App Review e uno scope <code>portability.*</code> approvato.</span>"}
     `;
   } else {
     box.textContent = 'Non connesso. Configura e verifica l\'URL del tuo Cloudflare Worker, poi premi "Connetti con TikTok".';
