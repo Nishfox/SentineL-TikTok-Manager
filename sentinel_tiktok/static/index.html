@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SentineL TikTok Manager — Official Connect V1.0</title>
+  <link rel="icon" type="image/jpeg" href="/logo.jpg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/logo.jpg" alt="SentineL Logo" class="brand-logo">
+        <div>
+          <h1>SentineL TikTok Manager <span class="ver">Official Connect V1.0</span></h1>
+          <p class="subtitle">Storico locale SQLite • TikTok Login Kit &amp; Data Portability API (EEA)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="oauthBadge" class="status-pill warn">OAuth non connesso</span>
+        <select id="snapshotSelect" class="select-compact" title="Seleziona snapshot"></select>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Seguiti (Following)</span>
+        <strong id="kpiFollowing" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Follower</span>
+        <strong id="kpiFollowers" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card accent-pink">
+        <span class="kpi-label">Non ti seguono</span>
+        <strong id="kpiNonFollowers" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card accent-cyan">
+        <span class="kpi-label">Reciproci</span>
+        <strong id="kpiMutual" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Whitelist</span>
+        <strong id="kpiWhitelist" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Segnati Rimossi</span>
+        <strong id="kpiRemoved" class="kpi-value">0</strong>
+      </article>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="accounts">1. Chi non ti segue &amp; Rimozione</button>
+      <button class="tab-btn" data-tab="connect">2. Official Connect (OAuth2 &amp; API)</button>
+      <button class="tab-btn" data-tab="history">3. Storico &amp; Unfollower recenti</button>
+    </nav>
+
+    <div id="toastBox" class="toast hidden"></div>
+
+    <!-- TAB 1: ACCOUNTS -->
+    <section id="tab-accounts" class="tab-panel active">
+      <div class="info-banner">
+        <strong>Nota tecnica Official Connect:</strong> TikTok non fornisce alcuna API ufficiale per eseguire "unfollow" automatici (la Data Portability API è solo in lettura).
+        Seleziona qui gli account da rimuovere e usa <strong>"Apri lotto nel browser (max 5)"</strong>: i profili si aprono nella tua sessione già loggata su <code>tiktok.com</code>, poi premi <strong>"Segna come rimossi"</strong> per aggiornare lo storico locale.
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <select id="categoryFilter" class="input">
+            <option value="non_followers">Non ti seguono (Da valutare)</option>
+            <option value="mutual">Reciproci (Ti seguono)</option>
+            <option value="all_following">Tutti i Seguiti</option>
+            <option value="all_followers">Tutti i Follower</option>
+            <option value="followers_only">Ti seguono ma non li segui</option>
+          </select>
+          <select id="flagFilter" class="input">
+            <option value="all">Tutti gli stati</option>
+            <option value="active">Da gestire (Attivi)</option>
+            <option value="queued">Aperti / In coda</option>
+            <option value="removed">Segnati Rimossi</option>
+            <option value="whitelist">In Whitelist (Protetti)</option>
+          </select>
+          <input id="searchInput" class="input search-input" type="search" placeholder="Cerca @username...">
+        </div>
+        <div class="toolbar-group">
+          <button id="btnExportCsv" class="btn btn-ghost">Esporta CSV</button>
+        </div>
+      </div>
+
+      <div class="bulk-bar">
+        <div class="bulk-left">
+          <label class="checkbox-label">
+            <input type="checkbox" id="selectAllPage">
+            <span>Seleziona pagina (<span id="selectedCount">0</span> selezionati)</span>
+          </label>
+        </div>
+        <div class="bulk-actions">
+          <button id="btnOpenBatch" class="btn btn-primary" disabled>Apri lotto nel browser (max 5)</button>
+          <button id="btnMarkRemoved" class="btn btn-danger" disabled>Segna come Rimossi</button>
+          <button id="btnMarkWhitelist" class="btn btn-secondary" disabled>Metti in Whitelist</button>
+          <button id="btnMarkActive" class="btn btn-ghost" disabled>Ripristina Attivo</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-check"></th>
+              <th>Account TikTok</th>
+              <th>Relazione</th>
+              <th>Stato Locale</th>
+              <th>Data Follow</th>
+              <th class="col-actions">Azioni rapide</th>
+            </tr>
+          </thead>
+          <tbody id="accountsTbody">
+            <tr><td colspan="6" class="empty-cell">Nessuno snapshot caricato. Collega TikTok Official Connect oppure importa il tuo archivio ufficiale (.zip / .json) nella scheda 2.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <span id="paginationInfo" class="muted">0 risultati</span>
+        <div class="pagination-btns">
+          <button id="btnPrevPage" class="btn btn-ghost" disabled>Precedente</button>
+          <button id="btnNextPage" class="btn btn-ghost" disabled>Successiva</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: OFFICIAL CONNECT -->
+    <section id="tab-connect" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Configurazione TikTok for Developers</h2>
+          <p class="muted">
+            Inserisci i parametri della tua app approvata con <strong>Login Kit</strong> + <strong>Data Portability API</strong> (EEA).
+            Il <code>Client Secret</code> resta salvato solo in locale nel DB SQLite.
+          </p>
+          <form id="settingsForm" class="form-stack">
+            <label>
+              <span>Client Key</span>
+              <input id="cfgClientKey" class="input" type="text" placeholder="awxxxxxxxxxxxxxx">
+            </label>
+            <label>
+              <span>Client Secret <small id="secretHint" class="muted"></small></span>
+              <input id="cfgClientSecret" class="input" type="password" placeholder="Lascia vuoto per mantenere il valore salvato">
+            </label>
+            <label>
+              <span>Redirect URI (HTTPS pubblico o <code>http://127.0.0.1:8943/oauth/tiktok/callback</code> per Desktop)</span>
+              <input id="cfgRedirectUri" class="input" type="url" placeholder="http://127.0.0.1:8943/oauth/tiktok/callback">
+            </label>
+            <div class="form-row">
+              <label>
+                <span>Scope Data Portability</span>
+                <select id="cfgScope" class="input">
+                  <option value="user.info.basic">user.info.basic (Test Login Kit in Sandbox)</option>
+                  <option value="portability.postsandprofile.ongoing">portability.postsandprofile.ongoing (continuativo - Production)</option>
+                  <option value="portability.postsandprofile.single">portability.postsandprofile.single (singolo - Production)</option>
+                  <option value="portability.all.ongoing">portability.all.ongoing (tutti i dati - Production)</option>
+                </select>
+              </label>
+              <label>
+                <span>Categorie</span>
+                <input id="cfgCategories" class="input" type="text" value="profile,activity">
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Salva Configurazione</button>
+              <a href="https://developers.tiktok.com/" target="_blank" rel="noopener" class="btn btn-ghost">Apri Portale TikTok</a>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Flusso OAuth 2.0 &amp; Richiesta Dati</h2>
+          <div id="oauthDetailsBox" class="status-box">
+            Non connesso. Configura Client Key, Client Secret e Redirect URI HTTPS prima di avviare il login.
+          </div>
+
+          <div class="form-actions">
+            <button id="btnStartOAuth" class="btn btn-primary">1. Connetti con TikTok (Login Kit)</button>
+            <button id="btnRefreshToken" class="btn btn-secondary">Rinnova Token</button>
+            <button id="btnLogoutOAuth" class="btn btn-ghost">Disconnetti</button>
+          </div>
+
+          <div class="divider"></div>
+          <label class="form-stack">
+            <span>Scambio manuale Callback URL o Authorization Code (se il redirect è su backend remoto)</span>
+            <div class="inline-row">
+              <input id="manualCallbackInput" class="input" type="text" placeholder="https://tuo-dominio/oauth/tiktok/callback?code=...&state=...">
+              <button id="btnExchangeCode" class="btn btn-secondary" type="button">Scambia Token</button>
+            </div>
+          </label>
+
+          <div class="divider"></div>
+          <div class="form-actions">
+            <button id="btnRequestData" class="btn btn-primary">2. Richiedi Archivio (Data Portability API)</button>
+          </div>
+
+          <div class="divider"></div>
+          <div class="form-stack">
+            <span>Importa archivio <code>.zip</code> / <code>.json</code> scaricato da TikTok o dal backend HTTPS</span>
+            <div class="inline-row">
+              <input id="archiveFileInput" class="input" type="file" accept=".zip,.json">
+              <button id="btnUploadArchive" class="btn btn-secondary" type="button">Importa File</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Richieste Data Portability API</h2>
+          <span class="muted">Endpoint: <code>/v2/user/data/add/</code> → <code>/check/</code> → <code>/download/</code></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Stato</th>
+                <th>Formato</th>
+                <th>Categorie</th>
+                <th>Aggiornato</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="requestsTbody">
+              <tr><td colspan="6" class="empty-cell">Nessuna richiesta Data Portability inviata.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Chi ha smesso di seguirti (tra gli ultimi 2 snapshot)</h2>
+          <div id="diffSummary" class="muted mb-12">Servono almeno 2 snapshot per calcolare gli unfollower recenti.</div>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr><th>Username</th><th>Profilo</th></tr>
+              </thead>
+              <tbody id="unfollowersTbody">
+                <tr><td colspan="2" class="empty-cell">Nessun confronto disponibile.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Nuovi Follower (tra gli ultimi 2 snapshot)</h2>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr><th>Username</th><th>Profilo</th></tr>
+              </thead>
+              <tbody id="newFollowersTbody">
+                <tr><td colspan="2" class="empty-cell">Nessun confronto disponibile.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <h2>Cronologia Snapshot &amp; Registro Attività</h2>
+        <div class="grid-2">
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>ID</th><th>Origine</th><th>Seguiti</th><th>Follower</th><th>Non ricambiano</th><th>Data</th></tr></thead>
+              <tbody id="snapshotsTbody"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>Evento</th><th>Dettaglio</th><th>Data</th></tr></thead>
+              <tbody id="logsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

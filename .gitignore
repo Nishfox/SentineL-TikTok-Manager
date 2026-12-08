@@ -1,0 +1,8 @@
+.env
+*.db
+*.db-wal
+*.db-shm
+downloads/
+__pycache__/
+*.pyc
+.pytest_cache/
