@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SentineL TikTok Manager — Web App Locale (Zero-Data)</title>
+  <link rel="icon" type="image/jpeg" href="./logo.jpg">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./">
+        <img src="./logo.jpg" alt="SentineL Logo" class="brand-logo">
+        <div>
+          <h1>SentineL TikTok Manager <span class="ver">100% Browser • Zero-Data</span></h1>
+          <p class="subtitle">Analisi locale nel tuo browser • Nessun dato inviato a server esterni</p>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <select id="snapshotSelect" class="select-compact" title="Seleziona snapshot"></select>
+        <a href="./" class="btn btn-ghost">Home</a>
+        <button id="btnClearStorage" class="btn btn-ghost" title="Elimina tutto lo storico salvato in questo browser">
+          Cancella Dati Locali
+        </button>
+      </div>
+    </header>
+
+    <div id="dropzone" class="dropzone">
+      <div class="dropzone-info">
+        <strong>Carica il tuo archivio TikTok (.zip o .json)</strong>
+        <span>Trascina qui il file scaricato da TikTok (<em>Impostazioni → Account → Scarica i tuoi dati → JSON</em>). Tutto viene elaborato solo nella RAM del tuo browser.</span>
+      </div>
+      <div>
+        <input id="fileInput" type="file" accept=".zip,.json" class="hidden">
+        <button id="btnPickFile" class="btn btn-primary" type="button">Seleziona .zip / .json</button>
+      </div>
+    </div>
+
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Seguiti (Following)</span>
+        <strong id="kpiFollowing" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Follower</span>
+        <strong id="kpiFollowers" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card accent-pink">
+        <span class="kpi-label">Non ti seguono</span>
+        <strong id="kpiNonFollowers" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card accent-cyan">
+        <span class="kpi-label">Reciproci</span>
+        <strong id="kpiMutual" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Whitelist</span>
+        <strong id="kpiWhitelist" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Segnati Rimossi</span>
+        <strong id="kpiRemoved" class="kpi-value">0</strong>
+      </article>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="accounts">1. Chi non ti segue &amp; Rimozione</button>
+      <button class="tab-btn" data-tab="history">2. Storico &amp; Unfollower recenti</button>
+      <button class="tab-btn" data-tab="guide">3. Come scaricare i dati da TikTok</button>
+    </nav>
+
+    <div id="toastBox" class="toast hidden"></div>
+
+    <!-- TAB 1: ACCOUNTS -->
+    <section id="tab-accounts" class="tab-panel active">
+      <div class="info-banner">
+        <strong>Privacy &amp; Sicurezza:</strong> Nessun dato lascia questo browser (`F12 → Network` resta a zero richieste).
+        Per evitare blocchi su TikTok, usa <strong>"Apri lotto (max 5)"</strong> per aprire i profili selezionati nel tuo browser già loggato e poi premi <strong>"Segna Rimossi"</strong> per aggiornare lo storico locale.
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <select id="categoryFilter" class="input">
+            <option value="non_followers">Non ti seguono (Da valutare)</option>
+            <option value="mutual">Reciproci (Ti seguono)</option>
+            <option value="all_following">Tutti i Seguiti</option>
+            <option value="all_followers">Tutti i Follower</option>
+            <option value="followers_only">Ti seguono ma non li segui</option>
+          </select>
+          <select id="flagFilter" class="input">
+            <option value="all">Tutti gli stati</option>
+            <option value="active">Da gestire (Attivi)</option>
+            <option value="queued">Aperti / In coda</option>
+            <option value="removed">Segnati Rimossi</option>
+            <option value="whitelist">In Whitelist (Protetti)</option>
+          </select>
+          <input id="searchInput" class="input search-input" type="search" placeholder="Cerca @username...">
+        </div>
+        <div class="toolbar-group">
+          <button id="btnExportCsv" class="btn btn-ghost" type="button">Esporta CSV</button>
+        </div>
+      </div>
+
+      <div class="bulk-bar">
+        <label class="checkbox-label">
+          <input type="checkbox" id="selectAllPage">
+          <span>Seleziona pagina (<span id="selectedCount">0</span> selezionati)</span>
+        </label>
+        <div class="bulk-actions">
+          <button id="btnOpenBatch" class="btn btn-primary" disabled>Apri lotto nel browser (max 5)</button>
+          <button id="btnMarkRemoved" class="btn btn-danger" disabled>Segna Rimossi</button>
+          <button id="btnMarkWhitelist" class="btn btn-secondary" disabled>Metti in Whitelist</button>
+          <button id="btnMarkActive" class="btn btn-ghost" disabled>Ripristina Attivo</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-check"></th>
+              <th>Account TikTok</th>
+              <th>Relazione</th>
+              <th>Stato Locale</th>
+              <th>Data Follow</th>
+              <th>Azioni rapide</th>
+            </tr>
+          </thead>
+          <tbody id="accountsTbody">
+            <tr><td colspan="6" class="empty-cell">Carica il tuo file .zip o .json di TikTok qui sopra per iniziare l'analisi locale.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <span id="paginationInfo" class="muted">0 risultati</span>
+        <div class="topbar-actions">
+          <button id="btnPrevPage" class="btn btn-ghost" disabled>Precedente</button>
+          <button id="btnNextPage" class="btn btn-ghost" disabled>Successiva</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Chi ha smesso di seguirti (tra gli ultimi 2 snapshot)</h2>
+          <div id="diffSummary" class="muted mb-12">Carica almeno 2 esportazioni nel tempo per rilevare gli unfollower recenti.</div>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>Username</th><th>Profilo</th></tr></thead>
+              <tbody id="unfollowersTbody">
+                <tr><td colspan="2" class="empty-cell">Nessun confronto disponibile.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Nuovi Follower (tra gli ultimi 2 snapshot)</h2>
+          <div class="table-wrap compact">
+            <table>
+              <thead><tr><th>Username</th><th>Profilo</th></tr></thead>
+              <tbody id="newFollowersTbody">
+                <tr><td colspan="2" class="empty-cell">Nessun confronto disponibile.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <h2>Cronologia Snapshot Salvati nel Browser (IndexedDB)</h2>
+        <div class="table-wrap compact">
+          <table>
+            <thead><tr><th>ID</th><th>Archivio</th><th>Seguiti</th><th>Follower</th><th>Non ricambiano</th><th>Data</th></tr></thead>
+            <tbody id="snapshotsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GUIDE -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="card">
+        <h2>Come scaricare i tuoi dati reali da TikTok in 3 passaggi</h2>
+        <ol class="muted">
+          <li>Apri TikTok (App mobile o <a class="link-user" href="https://www.tiktok.com/" target="_blank" rel="noopener">tiktok.com</a>) e vai su <strong>Impostazioni e privacy → Account → Scarica i tuoi dati</strong>.</li>
+          <li>Seleziona il formato <strong>JSON</strong> (non TXT) e invia la richiesta.</li>
+          <li>Appena il pacchetto è pronto, scarica il file <code>.zip</code> e trascinalo in questa pagina: tutto viene analizzato localmente nel tuo browser senza salvare nulla su server esterni.</li>
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      <span>SentineL TikTok Manager • Client-Side Zero-Data Edition</span>
+      <span>
+        <a href="./terms.html">Terms of Service</a> ·
+        <a href="./privacy.html">Privacy Policy</a> ·
+        <a href="https://github.com/Nishfox/SentineL-TikTok-Manager" target="_blank" rel="noopener">GitHub</a>
+      </span>
+    </footer>
+  </div>
+
+  <script type="module" src="./webapp.js"></script>
+</body>
+</html>
